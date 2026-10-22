@@ -10,51 +10,33 @@ Please see [LICENSE](LICENSE.txt) file for the license.
 
 ## Build prerequisites
 
-This assumes that the build is done on a Debian-based operating system (e.g. Ubuntu) on an x86-64 architecture.
-Instead of the following instructions, you can use `build/Dockerfile` if you are familiar with Docker.
+- [.NET SDK 10.0](https://dotnet.microsoft.com/download)
+- [Rust](https://rustup.rs/) (stable), with the `rustup` target of each platform you build for
+- [just](https://github.com/casey/just) and [jq](https://jqlang.org/), used by the build recipes
 
-- Install Rust and .NET
-```sh
-sudo apt install dotnet-sdk-9.0
-#TODO Rust
-```
+Cross-compiling the native library needs a C toolchain and linker for each target platform. `build/Dockerfile` installs all of them and sets the environment variables Cargo needs, so it is the reference for exact versions and settings:
 
-- Install support for building for Windows (including ARM64)
-```sh
-LLVM_MINGW_VERSION=`curl "https://api.github.com/repos/mstorsjo/llvm-mingw/tags" | jq -r '.[1].name'`
-wget https://github.com/mstorsjo/llvm-mingw/releases/download/$LLVM_MINGW_VERSION/llvm-mingw-$LLVM_MINGW_VERSION-ucrt-ubuntu-20.04-$(uname -m).tar.xz -O llvm-mingw.tar.xz
-mkdir -p llvm-mingw && tar xf llvm-mingw.tar.xz --strip-components=1 -C llvm-mingw
-export LLVM_MINGW_ROOT="$PWD/llvm-mingw"
-```
-See `build/Dockerfile` for an example of how to build from source instead.
-
-- Install support for building for Linux
-```sh
-sudo apt install gcc libc6-dev gcc-i686-linux-gnu libc6-dev-i386-cross gcc-aarch64-linux-gnu libc6-dev-arm64-cross
-```
-
-- Install support for building for Android
-```sh
-wget https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
-unzip android-ndk-r27c-linux.zip
-export NDK_ROOT="$PWD/android-ndk-r27c"
-```
+- Windows: [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), for the `*-pc-windows-gnullvm` targets, plus the `CARGO_TARGET_*_LINKER`, `CC_*`, `AR_*` and `RC_*` variables for those targets, which point into it (see `build/Dockerfile`)
+- Linux ARM64: `gcc-aarch64-linux-gnu` and `libc6-dev-arm64-cross` on Debian-based systems
+- Android: the [Android NDK](https://developer.android.com/ndk/downloads), plus the `CARGO_TARGET_*_LINKER`, `CC_*` and `AR_*` variables for the Android targets, which point into the NDK (see `build/Dockerfile`)
+- Apple: a Mac with Xcode, since Apple targets cannot be cross-built
 
 ## Build
 
-1. Build the Rust library for non-Apple targets, from a Linux machine
+1. Build the native library for each platform, from `src/rust/proton-crypto-ffi`:
 ```sh
-build/build-rust.sh linux/amd64 linux/arm64 windows/amd64 windows/arm64 android/arm64
+just mode=release builder=cargo linux-x64
+```
+Run `just` without arguments to list the recipes: one per .NET runtime identifier (such as `win-x64` or `linux-bionic-arm64`), plus `linux-all`, `android-all`, `windows-all` and `apple-all`. Each recipe copies the library to `bin/runtimes/<runtime identifier>/native`, where the .NET project picks it up. The default `builder`, `cross`, runs the build in the container image configured in `Cross.toml`, which is hosted on an internal registry; outside Proton, use `builder=cargo` (toolchains installed on your machine), or build your own image from `build/Dockerfile` and point `Cross.toml` at it.
+
+2. Run the tests, from the repository root, once the library for your platform is built:
+```sh
+dotnet run --project tests/dotnet
 ```
 
-2. Build the Rust library for Apple targets, from an Apple machine
+3. Pack into a NuGet package, which includes every library found under `bin/runtimes`:
 ```sh
-build/build-rust.sh darwin/amd64 darwin/arm64 ios/arm64
-```
-
-3. Pack into NuGet package
-```sh
-dotnet pack -c Release -p:Version=1.0.0 src/dotnet/Proton.Cryptograpy.csproj --output ~/local-nuget-repository
+dotnet pack -c Release -p:Version=1.0.0 src/dotnet/Proton.Cryptography.csproj --output ~/local-nuget-repository
 ```
 
 ## Usage
@@ -67,7 +49,6 @@ Add a reference to the package in your project configuration (.csproj):
 ## Known issues and missing features
 
 This package currently does not support the following features:
-- Signing and verification contexts
 - Validation of UTF-8 content
 
 ## Contributions
