@@ -1,4 +1,5 @@
-FROM harbor.protontech.ch/docker.io/ubuntu:26.04
+ARG BASE_IMAGE=ubuntu:26.04
+FROM ${BASE_IMAGE}
 
 RUN apt update -qq && apt upgrade -qqy && apt install -qqy --no-install-recommends \
     ca-certificates wget tar xz-utils unzip git-filter-repo && \
@@ -43,6 +44,9 @@ RUN apt update -qq && apt install -qqy --no-install-recommends \
     just jq rustup && \
     apt clean -y && \
     rm -rf /var/lib/apt/lists/*
+
+# Build as the image's non-root "ubuntu" user, which owns the Rust toolchains installed below
+USER ubuntu
 RUN rustup default stable
 
 # Add cross compiler rust toolchains
