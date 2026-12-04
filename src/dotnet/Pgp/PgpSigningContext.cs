@@ -59,7 +59,7 @@ public readonly partial struct PgpSigningContext : IDisposable, IForeignHandlePr
         public static partial void ReleaseHandle(nint handle);
     }
 
-    private sealed class ForeignSigningContextSafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true)
+    private sealed class ForeignSigningContextSafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true, UnmanagedSizeEstimates.SmallObject)
     {
         public ForeignSigningContextSafeHandle(nint handle)
             : this()

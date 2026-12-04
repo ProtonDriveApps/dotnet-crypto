@@ -101,7 +101,7 @@ public readonly partial struct PgpVerificationContext : IDisposable, IForeignHan
         public static partial void ReleaseHandle(nint handle);
     }
 
-    private sealed class ForeignVerificationContextHandle() : SafeHandleZeroIsInvalid(ownsHandle: true)
+    private sealed class ForeignVerificationContextHandle() : SafeHandleZeroIsInvalid(ownsHandle: true, UnmanagedSizeEstimates.SmallObject)
     {
         public ForeignVerificationContextHandle(nint handle)
             : this()

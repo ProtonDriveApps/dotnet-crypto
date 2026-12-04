@@ -43,7 +43,7 @@ internal readonly partial struct ForeignReader(nint foreignHandle) : IDisposable
         public static partial void ReleaseHandle(nint handle);
     }
 
-    private sealed class ForeignReaderSafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true)
+    private sealed class ForeignReaderSafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true, UnmanagedSizeEstimates.StreamBuffer)
     {
         public ForeignReaderSafeHandle(nint handle)
             : this()

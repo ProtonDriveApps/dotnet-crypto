@@ -230,7 +230,7 @@ public readonly partial struct SrpClient : IDisposable
         public static partial void ReleaseHandle(nint handle);
     }
 
-    private sealed class ForeignSrpAuthSafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true)
+    private sealed class ForeignSrpAuthSafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true, UnmanagedSizeEstimates.SmallObject)
     {
         public ForeignSrpAuthSafeHandle(nint handle)
             : this()

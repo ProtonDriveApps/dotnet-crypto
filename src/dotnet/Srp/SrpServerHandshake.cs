@@ -114,7 +114,7 @@ public readonly partial struct SrpServerHandshake : IDisposable
         public static partial void ReleaseHandle(nint handle);
     }
 
-    private sealed class ForeignSrpServerHandshakeSafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true)
+    private sealed class ForeignSrpServerHandshakeSafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true, UnmanagedSizeEstimates.SmallObject)
     {
         public ForeignSrpServerHandshakeSafeHandle(nint handle)
             : this()

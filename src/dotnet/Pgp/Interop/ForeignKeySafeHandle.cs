@@ -3,7 +3,7 @@ using Proton.Cryptography.Interop;
 
 namespace Proton.Cryptography.Pgp.Interop;
 
-internal sealed partial class ForeignKeySafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true)
+internal sealed partial class ForeignKeySafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true, UnmanagedSizeEstimates.Key)
 {
     public ForeignKeySafeHandle(nint handle)
         : this()

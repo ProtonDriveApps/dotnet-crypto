@@ -1,5 +1,4 @@
 ﻿using System.Runtime.CompilerServices;
-using Microsoft.Win32.SafeHandles;
 using Proton.Cryptography.Interop;
 using Proton.Cryptography.Pgp.Interop;
 
@@ -57,10 +56,10 @@ public readonly partial struct PgpVerificationResult : IDisposable
         public static partial void ReleaseHandle(nint handle);
     }
 
-    private sealed class ForeignVerificationResultSafeHandle : SafeHandleZeroOrMinusOneIsInvalid
+    private sealed class ForeignVerificationResultSafeHandle : SafeHandleZeroIsInvalid
     {
         public ForeignVerificationResultSafeHandle(nint handle)
-            : base(ownsHandle: true)
+            : base(ownsHandle: true, UnmanagedSizeEstimates.SmallObject)
         {
             SetHandle(handle);
         }

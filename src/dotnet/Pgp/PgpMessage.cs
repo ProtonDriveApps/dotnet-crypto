@@ -9,9 +9,9 @@ public readonly partial struct PgpMessage : IDisposable
 {
     private readonly MemoryHandle? _messageMemoryHandle;
 
-    private PgpMessage(nint foreignHandle, MemoryHandle messageMemoryHandle)
+    private PgpMessage(nint foreignHandle, int messageLength, MemoryHandle messageMemoryHandle)
     {
-        ForeignHandle = new ForeignMessageSafeHandle(foreignHandle);
+        ForeignHandle = new ForeignMessageSafeHandle(foreignHandle, messageLength);
         _messageMemoryHandle = messageMemoryHandle;
     }
 
@@ -31,7 +31,7 @@ public readonly partial struct PgpMessage : IDisposable
 
             error.ThrowPgpExceptionIfAny();
 
-            return new PgpMessage(messageHandle, messageMemoryHandle);
+            return new PgpMessage(messageHandle, message.Length, messageMemoryHandle);
         }
         catch
         {
@@ -105,10 +105,10 @@ public readonly partial struct PgpMessage : IDisposable
         public static partial void ReleaseHandle(nint handle);
     }
 
-    private sealed class ForeignMessageSafeHandle() : SafeHandleZeroIsInvalid(ownsHandle: true)
+    private sealed class ForeignMessageSafeHandle : SafeHandleZeroIsInvalid
     {
-        public ForeignMessageSafeHandle(nint handle)
-            : this()
+        public ForeignMessageSafeHandle(nint handle, long estimatedUnmanagedSize)
+            : base(ownsHandle: true, estimatedUnmanagedSize)
         {
             SetHandle(handle);
         }

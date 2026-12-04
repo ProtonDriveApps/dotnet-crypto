@@ -1,10 +1,9 @@
 using System.Runtime.CompilerServices;
-using Microsoft.Win32.SafeHandles;
 using Proton.Cryptography.Interop;
 
 namespace Proton.Cryptography.Pgp.Interop;
 
-internal sealed partial class ForeignAsyncReader() : SafeHandleZeroOrMinusOneIsInvalid(ownsHandle: true)
+internal sealed partial class ForeignAsyncReader() : SafeHandleZeroIsInvalid(ownsHandle: true, UnmanagedSizeEstimates.StreamBuffer)
 {
     private readonly SemaphoreSlim _readerGate = new(1, 1);
 
