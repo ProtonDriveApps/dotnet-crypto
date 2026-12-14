@@ -88,7 +88,9 @@ ENV CARGO_TARGET_I686_PC_WINDOWS_GNULLVM_LINKER=${LLVM_MINGW_ROOT}/bin/i686-w64-
     RC_x86_64_pc_windows_gnullvm=${LLVM_MINGW_ROOT}/bin/llvm-rc \
     RC_aarch64_pc_windows_gnullvm=${LLVM_MINGW_ROOT}/bin/llvm-rc
 
-# Android (NDK r29) — NDK clang + llvm-ar; aarch64 keeps explicit lld
+# Android (NDK r29) — NDK clang + llvm-ar. NDK clang links with lld by default.
+# No CARGO_TARGET_*_RUSTFLAGS here: it would replace [build] rustflags in
+# .cargo/config.toml, which carries the ARMv8 AES and PMULL cfgs.
 ENV NDK_BIN=${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin
 ENV CARGO_TARGET_I686_LINUX_ANDROID_LINKER=${NDK_BIN}/i686-linux-android35-clang \
     CC_i686_linux_android=${NDK_BIN}/i686-linux-android35-clang \
@@ -101,8 +103,7 @@ ENV CARGO_TARGET_I686_LINUX_ANDROID_LINKER=${NDK_BIN}/i686-linux-android35-clang
     AR_armv7_linux_androideabi=${NDK_BIN}/llvm-ar \
     CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${NDK_BIN}/aarch64-linux-android35-clang \
     CC_aarch64_linux_android=${NDK_BIN}/aarch64-linux-android35-clang \
-    AR_aarch64_linux_android=${NDK_BIN}/llvm-ar \
-    CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS=-Clink-arg=-fuse-ld=lld
+    AR_aarch64_linux_android=${NDK_BIN}/llvm-ar
 
 WORKDIR /builds
 

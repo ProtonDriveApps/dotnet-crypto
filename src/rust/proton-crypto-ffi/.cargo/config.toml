@@ -1,11 +1,21 @@
-[build]
-rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
-
 [net]
 git-fetch-with-cli = true
 
 [registries.proton]
 index = "sparse+https://rust-registry.proton.me/index/"
+
+# Every rustflags entry is a [target] one, never [build]: Cargo joins all the [target] entries that
+# match a target, but ignores [build] rustflags as soon as one matches. RUSTFLAGS or
+# CARGO_ENCODED_RUSTFLAGS in the environment replace all of them.
+
+# aes 0.8 and polyval 0.6 compile their ARMv8 AES and PMULL backends only with these cfgs.
+[target.'cfg(target_arch = "aarch64")']
+rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
+
+# A GNU build ID, which crash reporters such as Sentry match a library and its debug file by. NDK
+# clang does not add one.
+[target.'cfg(target_os = "android")']
+rustflags = ["-C", "link-arg=-Wl,--build-id=sha1"]
 
 [target.x86_64-pc-windows-gnullvm]
 rustflags = ["-C", "target-feature=+crt-static"]
@@ -13,5 +23,8 @@ rustflags = ["-C", "target-feature=+crt-static"]
 [target.i686-pc-windows-gnullvm]
 rustflags = ["-C", "target-feature=+crt-static"]
 
+# cpufeatures has no runtime CPU detection on Windows, so the aes and polyval crates use their
+# ARMv8 backends only when the aes target feature is enabled at compile time: the DLL then requires
+# the ARMv8 Cryptography Extensions.
 [target.aarch64-pc-windows-gnullvm]
-rustflags = ["-C", "target-feature=+crt-static"]
+rustflags = ["-C", "target-feature=+crt-static", "-C", "target-feature=+aes"]
