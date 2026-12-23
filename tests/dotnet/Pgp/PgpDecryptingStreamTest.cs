@@ -99,7 +99,7 @@ public sealed class PgpDecryptingStreamTest
 
     [Theory]
     [MemberData(nameof(VerificationTestData.EncryptedMessagesWithInlineSignatures), MemberType = typeof(VerificationTestData))]
-    public void GetVerificationResult_ReturnsExpectedStatus_WhenSignatureIsInline(
+    public void GetVerificationResult_ReturnsExpectedStatusAndErrorMessage_WhenSignatureIsInline(
         Func<byte[]> armoredMessage,
         PgpVerificationContext? verificationContext,
         PgpVerificationStatus expectedStatus)
@@ -117,15 +117,15 @@ public sealed class PgpDecryptingStreamTest
         streamReader.ReadToEnd();
 
         // Act
-        var result = stream.GetVerificationResult();
+        using var result = stream.GetVerificationResult();
 
         // Assert
-        result.Status.Should().Be(expectedStatus);
+        result.AssertStatusAndErrorMessage(expectedStatus);
     }
 
     [Theory]
     [MemberData(nameof(VerificationTestData.DetachedSignatures), MemberType = typeof(VerificationTestData))]
-    public void GetVerificationResult_ReturnsExpectedStatus_WhenSignatureIsDetached(
+    public void GetVerificationResult_ReturnsExpectedStatusAndErrorMessage_WhenSignatureIsDetached(
         Func<byte[]> signature,
         PgpEncoding signatureEncoding,
         EncryptionState signatureEncryptionState,
@@ -147,9 +147,9 @@ public sealed class PgpDecryptingStreamTest
         streamReader.ReadToEnd();
 
         // Act
-        var result = stream.GetVerificationResult();
+        using var result = stream.GetVerificationResult();
 
         // Assert
-        result.Status.Should().Be(expectedStatus);
+        result.AssertStatusAndErrorMessage(expectedStatus);
     }
 }

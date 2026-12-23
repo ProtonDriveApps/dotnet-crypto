@@ -379,3 +379,74 @@ fn ffi_pgp_verification_result_signature_info_and_all_signatures() {
         pgp_key_destroy(priv_h);
     }
 }
+
+const ARMORED_SIGNATURE: &str = include_str!("../../../../../../tests/data/pgp/signature.asc");
+
+/// Verifies `signature` detached over the plain text and returns the verification status,
+/// or `None` when the call itself fails.
+fn detached_status(signature: &[u8], encoding: u8) -> Option<i32> {
+    unsafe {
+        let pub_h = pub_key_handle();
+        let ver_keys = [pub_h];
+        let vp = ver_params(&ver_keys);
+        let mut vr_h = std::ptr::null_mut();
+        let call = pgp_verify_detached(
+            &vp,
+            PLAIN_TEXT.as_ptr(),
+            PLAIN_TEXT.len(),
+            signature.as_ptr(),
+            signature.len(),
+            encoding,
+            &mut vr_h,
+        );
+        let status = call.is_success().then(|| {
+            let mut status = -1i32;
+            let _ = pgp_verification_result_error(vr_h, &mut status);
+            pgp_verification_result_destroy(vr_h);
+            status
+        });
+        pgp_key_destroy(pub_h);
+        status
+    }
+}
+
+#[test]
+fn ffi_pgp_verify_detached_reports_malformed_or_incomplete_for_armor_without_body() {
+    let armored = ARMORED_SIGNATURE.as_bytes();
+
+    assert_eq!(detached_status(&armored[..40], 0), Some(5));
+}
+
+#[test]
+fn ffi_pgp_verify_detached_stream_reports_malformed_or_incomplete_for_armor_without_body() {
+    let armored = ARMORED_SIGNATURE.as_bytes();
+    let signature = &armored[..40];
+
+    unsafe {
+        let pub_h = pub_key_handle();
+        let ver_keys = [pub_h];
+        let vp = ver_params(&ver_keys);
+        let (data_reader, _state) = make_reader(PLAIN_TEXT.to_vec());
+        let mut vr_h = std::ptr::null_mut();
+        pgp_verify_detached_stream(
+            &vp,
+            data_reader,
+            signature.as_ptr(),
+            signature.len(),
+            0,
+            &mut vr_h,
+        )
+        .abort_if_fail("verify_detached_stream");
+        let mut status = -1i32;
+        let _ = pgp_verification_result_error(vr_h, &mut status);
+        pgp_verification_result_destroy(vr_h);
+        pgp_key_destroy(pub_h);
+
+        assert_eq!(status, 5);
+    }
+}
+
+#[test]
+fn ffi_pgp_verify_detached_reports_malformed_or_incomplete_for_empty_armor() {
+    assert_eq!(detached_status(&[], 0), Some(5));
+}

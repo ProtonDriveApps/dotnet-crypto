@@ -704,7 +704,7 @@ fn ffi_pgp_decrypt_invalid_encoding_returns_error() {
 }
 
 #[test]
-fn ffi_pgp_decrypt_unsigned_with_verification_keys_returns_not_signed_status() {
+fn ffi_pgp_decrypt_unsigned_with_verification_keys_returns_no_signature_status() {
     unsafe {
         let pub_h = pub_key_handle();
         let priv_h = priv_key_handle();
@@ -735,8 +735,11 @@ fn ffi_pgp_decrypt_unsigned_with_verification_keys_returns_not_signed_status() {
 
         let mut status = -1i32;
         let err = pgp_verification_result_error(result.verification_result, &mut status);
-        assert_eq!(status, 1, "unsigned message should report NotSigned");
-        assert!(!err.is_success(), "NotSigned should carry an error message");
+        assert_eq!(status, 1, "unsigned message should report NoSignature");
+        assert!(
+            !err.is_success(),
+            "NoSignature should carry an error message"
+        );
         crate::interop_memory_free(err.message.cast_mut().cast());
 
         // A result with no signature has no signature info to report.
@@ -755,7 +758,7 @@ fn ffi_pgp_decrypt_unsigned_with_verification_keys_returns_not_signed_status() {
 }
 
 #[test]
-fn ffi_pgp_decrypt_with_non_matching_verifier_returns_no_verifier_status() {
+fn ffi_pgp_decrypt_with_non_matching_verifier_returns_no_usable_key_status() {
     unsafe {
         let pub_h = pub_key_handle();
         let priv_h = priv_key_handle();
@@ -787,7 +790,7 @@ fn ffi_pgp_decrypt_with_non_matching_verifier_returns_no_verifier_status() {
 
         let mut status = -1i32;
         let err = pgp_verification_result_error(result.verification_result, &mut status);
-        assert_eq!(status, 2, "non-matching verifier should report NoVerifier");
+        assert_eq!(status, 2, "non-matching verifier should report NoUsableKey");
         assert!(!err.is_success());
         crate::interop_memory_free(err.message.cast_mut().cast());
 

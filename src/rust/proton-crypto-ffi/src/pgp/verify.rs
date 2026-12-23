@@ -60,7 +60,7 @@ fn status_from_result<T>(result: &Result<T, proton_rpgp::VerificationError>) -> 
         Err(VerificationError::NoVerifier(_, _)) => 2,
         Err(VerificationError::Failed(_, _)) => 3,
         Err(VerificationError::BadContext(_, _)) => 4,
-        Err(VerificationError::RuntimeError(_)) => 3,
+        Err(VerificationError::RuntimeError(_)) => 5,
     }
 }
 
@@ -115,7 +115,9 @@ pub unsafe extern "C" fn pgp_verify_detached(
 /// `parameters` supplies the verification keys/context/time; data is read from `input_reader` and
 /// verified against the detached `signature`/`signature_len` with the given `encoding` (0 armored,
 /// 1 unarmored, other auto). The stream is consumed to completion before the verification result is
-/// resolved. `out_verification_result` receives a handle to inspect with the
+/// resolved. A signature whose encoding cannot be decoded is not a call error: the data stream is
+/// left unread and the result handle reports status 5 (malformed or incomplete), as `pgp_verify_detached` does.
+/// `out_verification_result` receives a handle to inspect with the
 /// `pgp_verification_result_*` functions and release with `pgp_verification_result_destroy`.
 ///
 /// # Safety
@@ -146,19 +148,18 @@ pub unsafe extern "C" fn pgp_verify_detached_stream(
                 .has_verification_time
                 .then_some(params.verification_time),
         );
-        let mut reader = verifier
-            .verify_detached_stream(
-                input_reader,
-                UnsafePtr::get_slice(signature, signature_len)?,
-                encoding,
-            )
-            .map_err(|error| error.to_string())?;
-        reader
-            .discard_all_data()
-            .map_err(|error| error.to_string())?;
+        let signature = UnsafePtr::get_slice(signature, signature_len)?;
+        let result = match verifier.verify_detached_stream(input_reader, signature, encoding) {
+            Ok(mut reader) => {
+                reader
+                    .discard_all_data()
+                    .map_err(|error| error.to_string())?;
+                reader.verification_result()
+            }
+            Err(error) => Err(VerificationError::RuntimeError(error.to_string())),
+        };
 
-        *UnsafePtr::ref_mut(out_verification_result)? =
-            UnsafePtr::new_raw(reader.verification_result());
+        *UnsafePtr::ref_mut(out_verification_result)? = UnsafePtr::new_raw(result);
         Ok(())
     })
 }
@@ -364,8 +365,12 @@ fn signature_type_as_u8(signature: &proton_rpgp::pgp::packet::Signature) -> Resu
 /// Reports the signature status code of a verification-result handle and any verification error.
 ///
 /// `handle` is a live verification-result handle. `signature_status` receives the status code:
-/// 0 = ok/verified, 1 = not signed, 2 = no matching verifier, 3 = verification failed/runtime error,
-/// 4 = bad context. The returned `InteropError` carries the verification error message on failure
+/// 0 = ok/verified, 1 = no signature, 2 = no usable key: none of the supplied verification keys
+/// matches the signature's issuer and is usable for it (for example an expired key), 3 = rejected:
+/// the signature was read but not accepted (cryptographic check failed, or rejected for structure,
+/// policy or dates; not proof of a forgery), 4 = bad context, 5 = malformed or incomplete (the
+/// signature is malformed and could not be decoded, or the result was requested before the message
+/// was fully read). The returned `InteropError` carries the verification error message on failure
 /// (null message on success).
 ///
 /// # Safety

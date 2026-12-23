@@ -77,7 +77,7 @@ public class PgpDecrypterTest
 
     [Theory]
     [MemberData(nameof(VerificationTestData.EncryptedMessagesWithInlineSignatures), MemberType = typeof(VerificationTestData))]
-    public void Decrypt_ReturnsExpectedVerificationStatus_WhenSignatureIsInline(
+    public void Decrypt_ReturnsExpectedVerificationStatusAndErrorMessage_WhenSignatureIsInline(
         Func<byte[]> armoredInput,
         PgpVerificationContext? verificationContext,
         PgpVerificationStatus expectedStatus)
@@ -92,12 +92,12 @@ public class PgpDecrypterTest
             verificationContext);
 
         // Assert
-        verificationResult.Status.Should().Be(expectedStatus);
+        verificationResult.AssertStatusAndErrorMessage(expectedStatus);
     }
 
     [Theory]
     [MemberData(nameof(VerificationTestData.DetachedSignatures), MemberType = typeof(VerificationTestData))]
-    public void Decrypt_ReturnsExpectedVerificationStatus_WhenSignatureIsDetached(
+    public void Decrypt_ReturnsExpectedVerificationStatusAndErrorMessage_WhenSignatureIsDetached(
         Func<byte[]> signatureInput,
         PgpEncoding signatureEncoding,
         EncryptionState signatureEncryptionState,
@@ -115,6 +115,6 @@ public class PgpDecrypterTest
             signatureEncryptionState);
 
         // Assert
-        verificationResult.Status.Should().Be(expectedStatus);
+        verificationResult.AssertStatusAndErrorMessage(expectedStatus);
     }
 }
